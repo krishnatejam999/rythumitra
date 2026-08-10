@@ -1,5 +1,5 @@
 // ============================================================
-// RYTHUMITRA — Real API Client
+// RYTHUMITRA — Real API Client (with Local Mode fallback)
 // ------------------------------------------------------------
 // Talks to the Node + SQLite server (server/index.mjs) which
 // owns auth, per-user farms and all farmer-tool records.
@@ -10,6 +10,12 @@
 //   GET /api/weather/:id | /irrigation/:id | /alerts/:id
 //   GET /api/ai/disease-risk?farm=:id
 //
+// When the server is unreachable (static hosting like GitHub
+// Pages, no internet, or an expo USB build), every call falls
+// back to Local Mode (services/local.ts) which persists the
+// same data in the visitor's browser. The UI shows an honest
+// "Browser demo mode" badge in that case.
+//
 // Image-aware scan inference and the multilingual Copilot run in
 // the client engines (engine/inference.ts, engine/copilot.ts) —
 // the documented seam where a real ML backend plugs in later.
@@ -17,6 +23,10 @@
 
 import { runScan } from '../engine/inference'
 import type { ExpenseItem, Farm, IncomeItem, Language, ReminderItem, RiskLevel, SaleItem, TaskItem } from '../types'
+import { localApi, setLocalMode, isLocalMode } from './local'
+import { ApiError } from './errors'
+
+export { ApiError }
 
 const TOKEN_KEY = 'rythumitra.token'
 
@@ -33,15 +43,6 @@ export function setToken(token: string | null) {
     else localStorage.removeItem(TOKEN_KEY)
   } catch {
     /* ignore */
-  }
-}
-
-export class ApiError extends Error {
-  status: string
-  constructor(status: string, message: string) {
-    super(message)
-    this.status = status
-    this.name = 'ApiError'
   }
 }
 
@@ -93,7 +94,7 @@ export interface ScanMeta {
 }
 
 export const api = {
-  /** True when the real API server is reachable. */
+  /** True when the real API server is reachable; otherwise Local Mode. */
   async serverOnline(): Promise<boolean> {
     try {
       const ctrl = new AbortController()
@@ -101,8 +102,11 @@ export const api = {
       const res = await fetch(`${API_BASE}/health`, { signal: ctrl.signal })
       clearTimeout(timer)
       const data = (await res.json()) as { ok?: boolean; mode?: string }
-      return data?.ok === true && (data.mode === 'reference-server' || data.mode === 'rythumitra-api')
+      const online = data?.ok === true && (data.mode === 'reference-server' || data.mode === 'rythumitra-api')
+      setLocalMode(!online)
+      return online
     } catch {
+      setLocalMode(true)
       return false
     }
   },
@@ -110,68 +114,92 @@ export const api = {
   // ---------- auth ----------
   auth: {
     signup: (body: { name: string; phone: string; password: string; lang: Language }) =>
-      post<{ token: string; user: AuthUser }>('/auth/signup', body),
-    signin: (body: { phone: string; password: string }) => post<{ token: string; user: AuthUser }>('/auth/signin', body),
-    signout: () => post('/auth/signout', {}),
-    me: () => req<{ user: AuthUser }>('/auth/me'),
+      isLocalMode() ? localApi.auth.signup(body) : post<{ token: string; user: AuthUser }>('/auth/signup', body),
+    signin: (body: { phone: string; password: string }) =>
+      isLocalMode() ? localApi.auth.signin(body) : post<{ token: string; user: AuthUser }>('/auth/signin', body),
+    signout: () => (isLocalMode() ? localApi.auth.signout() : post('/auth/signout', {})),
+    me: () => (isLocalMode() ? localApi.auth.me() : req<{ user: AuthUser }>('/auth/me')),
     updateMe: (body: { name?: string; lang?: Language }) =>
-      req<{ user: AuthUser }>('/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
+      isLocalMode()
+        ? localApi.auth.updateMe(body)
+        : req<{ user: AuthUser }>('/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
   },
 
   // ---------- farms ----------
   farms: {
-    list: () => req<Farm[]>('/farms'),
+    list: () => (isLocalMode() ? localApi.farms.list() : req<Farm[]>('/farms')),
     create: (body: { name: string; crop: string; areaAcres: number; district: string; state: string }) =>
-      post<Farm>('/farms', body),
-    get: (id: string) => req<Farm>(`/farms/${id}`),
+      isLocalMode() ? localApi.farms.create(body) : post<Farm>('/farms', body),
+    get: (id: string) => (isLocalMode() ? localApi.farms.get(id) : req<Farm>(`/farms/${id}`)),
     update: (id: string, body: Partial<{ name: string; crop: string; areaAcres: number; district: string; state: string }>) =>
-      req<Farm>(`/farms/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-    remove: (id: string) => req<{ ok: boolean }>(`/farms/${id}`, { method: 'DELETE' }),
+      isLocalMode()
+        ? localApi.farms.update(id, body)
+        : req<Farm>(`/farms/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    remove: (id: string) =>
+      isLocalMode() ? localApi.farms.remove(id) : req<{ ok: boolean }>(`/farms/${id}`, { method: 'DELETE' }),
   },
 
   // ---------- farmer tools ----------
   reminders: {
-    list: (farmId: string) => req<ReminderItem[]>(`/farms/${farmId}/reminders`),
-    add: (farmId: string, body: { title: string; dueAt: number; type: string }) => post<ReminderItem>(`/farms/${farmId}/reminders`, body),
+    list: (farmId: string) => (isLocalMode() ? localApi.reminders.list(farmId) : req<ReminderItem[]>(`/farms/${farmId}/reminders`)),
+    add: (farmId: string, body: { title: string; dueAt: number; type: string }) =>
+      isLocalMode() ? localApi.reminders.add(farmId, body) : post<ReminderItem>(`/farms/${farmId}/reminders`, body),
     toggle: (farmId: string, id: string, done: boolean) =>
-      req<{ ok: boolean }>(`/farms/${farmId}/reminders/${id}`, { method: 'PATCH', body: JSON.stringify({ done }) }),
-    remove: (farmId: string, id: string) => req<{ ok: boolean }>(`/farms/${farmId}/reminders/${id}`, { method: 'DELETE' }),
+      isLocalMode()
+        ? localApi.reminders.toggle(farmId, id, done)
+        : req<{ ok: boolean }>(`/farms/${farmId}/reminders/${id}`, { method: 'PATCH', body: JSON.stringify({ done }) }),
+    remove: (farmId: string, id: string) =>
+      isLocalMode() ? localApi.reminders.remove(farmId, id) : req<{ ok: boolean }>(`/farms/${farmId}/reminders/${id}`, { method: 'DELETE' }),
   },
   expenses: {
-    list: (farmId: string) => req<ExpenseItem[]>(`/farms/${farmId}/expenses`),
+    list: (farmId: string) => (isLocalMode() ? localApi.expenses.list(farmId) : req<ExpenseItem[]>(`/farms/${farmId}/expenses`)),
     add: (farmId: string, body: { title: string; amount: number; category: string; dateAt: number }) =>
-      post<ExpenseItem>(`/farms/${farmId}/expenses`, body),
-    remove: (farmId: string, id: string) => req<{ ok: boolean }>(`/farms/${farmId}/expenses?id=${id}`, { method: 'DELETE' }),
+      isLocalMode() ? localApi.expenses.add(farmId, body) : post<ExpenseItem>(`/farms/${farmId}/expenses`, body),
+    remove: (farmId: string, id: string) =>
+      isLocalMode() ? localApi.expenses.remove(farmId, id) : req<{ ok: boolean }>(`/farms/${farmId}/expenses?id=${id}`, { method: 'DELETE' }),
   },
   income: {
-    list: (farmId: string) => req<IncomeItem[]>(`/farms/${farmId}/income`),
+    list: (farmId: string) => (isLocalMode() ? localApi.income.list(farmId) : req<IncomeItem[]>(`/farms/${farmId}/income`)),
     add: (farmId: string, body: { title: string; amount: number; category: string; dateAt: number }) =>
-      post<IncomeItem>(`/farms/${farmId}/income`, body),
-    remove: (farmId: string, id: string) => req<{ ok: boolean }>(`/farms/${farmId}/income?id=${id}`, { method: 'DELETE' }),
+      isLocalMode() ? localApi.income.add(farmId, body) : post<IncomeItem>(`/farms/${farmId}/income`, body),
+    remove: (farmId: string, id: string) =>
+      isLocalMode() ? localApi.income.remove(farmId, id) : req<{ ok: boolean }>(`/farms/${farmId}/income?id=${id}`, { method: 'DELETE' }),
   },
   sales: {
-    list: (farmId: string) => req<SaleItem[]>(`/farms/${farmId}/sales`),
+    list: (farmId: string) => (isLocalMode() ? localApi.sales.list(farmId) : req<SaleItem[]>(`/farms/${farmId}/sales`)),
     add: (farmId: string, body: { crop: string; quantity: number; unit: string; pricePerUnit: number; buyer: string; dateAt: number }) =>
-      post<SaleItem>(`/farms/${farmId}/sales`, body),
-    remove: (farmId: string, id: string) => req<{ ok: boolean }>(`/farms/${farmId}/sales?id=${id}`, { method: 'DELETE' }),
+      isLocalMode() ? localApi.sales.add(farmId, body) : post<SaleItem>(`/farms/${farmId}/sales`, body),
+    remove: (farmId: string, id: string) =>
+      isLocalMode() ? localApi.sales.remove(farmId, id) : req<{ ok: boolean }>(`/farms/${farmId}/sales?id=${id}`, { method: 'DELETE' }),
   },
   tasks: {
-    list: (farmId: string) => req<TaskItem[]>(`/farms/${farmId}/tasks`),
-    add: (farmId: string, body: { title: string; zone: string; dateAt: number }) => post<TaskItem>(`/farms/${farmId}/tasks`, body),
+    list: (farmId: string) => (isLocalMode() ? localApi.tasks.list(farmId) : req<TaskItem[]>(`/farms/${farmId}/tasks`)),
+    add: (farmId: string, body: { title: string; zone: string; dateAt: number }) =>
+      isLocalMode() ? localApi.tasks.add(farmId, body) : post<TaskItem>(`/farms/${farmId}/tasks`, body),
     toggle: (farmId: string, id: string, done: boolean) =>
-      req<{ ok: boolean }>(`/farms/${farmId}/tasks/${id}`, { method: 'PATCH', body: JSON.stringify({ done }) }),
-    remove: (farmId: string, id: string) => req<{ ok: boolean }>(`/farms/${farmId}/tasks/${id}`, { method: 'DELETE' }),
+      isLocalMode()
+        ? localApi.tasks.toggle(farmId, id, done)
+        : req<{ ok: boolean }>(`/farms/${farmId}/tasks/${id}`, { method: 'PATCH', body: JSON.stringify({ done }) }),
+    remove: (farmId: string, id: string) =>
+      isLocalMode() ? localApi.tasks.remove(farmId, id) : req<{ ok: boolean }>(`/farms/${farmId}/tasks/${id}`, { method: 'DELETE' }),
   },
   scans: {
-    add: (farmId: string, meta: ScanMeta) => post<Farm>(`/farms/${farmId}/scans`, meta),
+    add: (farmId: string, meta: ScanMeta) =>
+      isLocalMode() ? localApi.scans.add(farmId, meta) : post<Farm>(`/farms/${farmId}/scans`, meta),
   },
 
   // ---------- derived intelligence (server mirrors; client engines localize) ----------
-  weather: (farmId: string) => req<{ weather: Farm['weather']; simulated: boolean }>(`/weather/${farmId}`),
+  weather: (farmId: string) =>
+    isLocalMode()
+      ? localApi.weather(farmId)
+      : req<{ weather: Farm['weather']; simulated: boolean }>(`/weather/${farmId}`),
   irrigation: (farmId: string) =>
-    req<{ days: Farm['irrigation']; soilMoisturePct: number; simulated: boolean }>(`/irrigation/${farmId}`),
-  alerts: (farmId: string) => req<Farm['alerts']>(`/alerts/${farmId}`),
-  riskForecast: (farmId: string, level: RiskLevel) => req(`/ai/disease-risk?farm=${farmId}&level=${level}`),
+    isLocalMode()
+      ? localApi.irrigation(farmId)
+      : req<{ days: Farm['irrigation']; soilMoisturePct: number; simulated: boolean }>(`/irrigation/${farmId}`),
+  alerts: (farmId: string) => (isLocalMode() ? localApi.alerts(farmId) : req<Farm['alerts']>(`/alerts/${farmId}`)),
+  riskForecast: (farmId: string, level: RiskLevel) =>
+    isLocalMode() ? localApi.riskForecast(farmId) : req(`/ai/disease-risk?farm=${farmId}&level=${level}`),
 
   // ---------- client-side inference (image-aware; ML plug-in seam) ----------
   scanImage(payload: { imageDataUrl: string; farm: Farm }) {

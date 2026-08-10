@@ -235,6 +235,8 @@ export const extra: Record<Language, Record<string, string>> = {
     'common.save': 'Save',
     'common.delete': 'Delete',
     'common.powered': 'AI farm intelligence · Secure sync',
+    'mode.local': 'Browser demo mode — data stays on this device',
+
   },
   te: {
     'result.intro': 'మీ {crop} పంటలో {condition} లక్షణాలు కనిపిస్తున్నాయి.',
@@ -463,6 +465,8 @@ export const extra: Record<Language, Record<string, string>> = {
     'common.save': 'సేవ్',
     'common.delete': 'తొలగించండి',
     'common.powered': 'AI పంట మేధస్సు · సురక్షిత సింక్',
+    'mode.local': 'బ్రాఉజర్ డెమో మోడ్ — డేటా ఈ పరికరంలోనే ఉంటుంది',
+
   },
   hi: {
     'result.intro': 'आपकी {crop} फ़सल में {condition} के संभावित लक्षण दिख रहे हैं।',
@@ -691,6 +695,8 @@ export const extra: Record<Language, Record<string, string>> = {
     'common.save': 'सेव करें',
     'common.delete': 'हटाएं',
     'common.powered': 'AI फसल बुद्धिमत्ता · सुरक्षित सिंक',
+    'mode.local': 'ब्राउज़र डेमो मोड — डेटा इसी डिवाइस पर रहता है',
+
   },
   ta: {
     'result.intro': 'உங்கள் {crop} பயிரில் {condition} அறிகுறிகள் காணப்படுகின்றன.',
@@ -919,6 +925,8 @@ export const extra: Record<Language, Record<string, string>> = {
     'common.save': 'சேமி',
     'common.delete': 'நீக்கு',
     'common.powered': 'AI பயிர் நுண்ணறிவு · பாதுகாப்பான ஒத்திசைவு',
+    'mode.local': 'பிராவ்சர் டெமோ முறை — தரவு இந்த சாதனத்தில் இருக்கும்',
+
   },
   kn: {
     'result.intro': 'ನಿಮ್ಮ {crop} ಬೆಳೆಯಲ್ಲಿ {condition} ಲಕ್ಷಣಗಳು ಕಂಡುಬರುತ್ತಿವೆ.',
@@ -1147,6 +1155,8 @@ export const extra: Record<Language, Record<string, string>> = {
     'common.save': 'ಉಳಿಸಿ',
     'common.delete': 'ಅಳಿಸಿ',
     'common.powered': 'AI ಬೆಳೆ ಬುದ್ಧಿಮತ್ತೆ · ಸುರಕ್ಷಿತ ಸಿಂಕ್',
+    'mode.local': 'ಬ್ರೌಸರ್ ಡೆಮೋ ಮೋಡ್ — ಡೇಟಾ ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ',
+
   },
   mr: {
     'result.intro': 'तुमच्या {crop} पिकात {condition} ची संभाव्य लक्षणे दिसत आहेत.',
@@ -1375,6 +1385,8 @@ export const extra: Record<Language, Record<string, string>> = {
     'common.save': 'जतन करा',
     'common.delete': 'हटवा',
     'common.powered': 'AI पीक बुद्धिमत्ता · सुरक्षित सिंक',
+    'mode.local': 'ब्रॉझर डेमो मोड — डेटा याच डिव्हायसवर राहतो',
+
   },
   bn: {
     'result.intro': 'আপনার {crop} ফসলে {condition} এর সম্ভাব্য লক্ষণ দেখা যাচ্ছে।',
@@ -1603,5 +1615,7 @@ export const extra: Record<Language, Record<string, string>> = {
     'common.save': 'সংরক্ষণ করুন',
     'common.delete': 'মুছুন',
     'common.powered': 'AI ফসল বুদ্ধিমত্তা · নিরাপদ সিঙ্ক',
+    'mode.local': 'ব্রাউজার ডেমো মোড — ডেটা এই ডিভাইসেই থাকে',
+
   },
 }

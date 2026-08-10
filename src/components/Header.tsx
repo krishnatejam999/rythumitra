@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Globe, LogOut, MapPin, Pencil, Plus } from 'lucide-react'
+import { Check, ChevronDown, Globe, HardDrive, LogOut, MapPin, Pencil, Plus } from 'lucide-react'
 import { LANGUAGES, useI18n } from '../i18n'
 import { useApp } from '../store/AppStore'
 import { LogoMark, Wordmark } from './Logo'
@@ -8,7 +8,7 @@ import { cn } from '../lib/cn'
 
 export function Header() {
   const { t, lang, setLang } = useI18n()
-  const { route, navigate, farmId, setFarmId, farms, user, logout, toast } = useApp()
+  const { route, navigate, farmId, setFarmId, farms, user, logout, toast, apiModeLabel } = useApp()
   const [langOpen, setLangOpen] = useState(false)
   const [farmOpen, setFarmOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
@@ -48,6 +48,18 @@ export function Header() {
         </span>
 
         <div className="ml-auto flex items-center gap-2">
+          {/* Honest mode badge — shown when data lives in the browser (no server) */}
+          {apiModeLabel === 'demo-engine' && (
+            <button
+              onClick={() => navigate('technology')}
+              title={t('mode.local')}
+              className="hidden items-center gap-1.5 rounded-xl border border-sun-300/70 bg-sun-50 px-3 py-2 text-[11px] font-extrabold text-sun-700 transition hover:bg-sun-100 sm:flex"
+            >
+              <HardDrive className="h-3.5 w-3.5" />
+              <span className="whitespace-nowrap">{t('mode.local')}</span>
+            </button>
+          )}
+
           {/* Language selector — always available */}
           <div ref={langRef} className="relative">
             <button
