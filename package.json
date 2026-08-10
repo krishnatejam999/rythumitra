@@ -1,0 +1,32 @@
+{
+  "name": "rythumitra",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "RythuMitra — Your Crop. Your Language. Your AI Mitra. AI-powered crop intelligence for Indian farmers.",
+  "scripts": {
+    "dev": "vite",
+    "dev:all": "node scripts/dev-all.mjs",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "server": "node server/index.mjs",
+    "server:prod": "node server/index.mjs",
+    "start": "node server/index.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lucide-react": "^0.344.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.56",
+    "@types/react-dom": "^18.2.19",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.18",
+    "postcss": "^8.4.35",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.3.3",
+    "vite": "^5.1.4"
+  }
+}

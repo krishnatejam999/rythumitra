@@ -1,0 +1,28 @@
+# RYTHUMITRA — Render Blueprint
+# ==============================
+# 1. Push this repo to GitHub
+# 2. In Render dashboard → Blueprint → Connect your repo
+# 3. That's it — Render auto-detects this file & deploys
+#
+# The server runs on port 8787 (Render injects PORT env var)
+# and serves both the API and the built frontend from dist/.
+
+services:
+  - type: web
+    name: rythumitra
+    env: node
+    region: singapore  # closest to India for low latency
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DB_PATH
+        value: /data/rythumitra.db
+      # ⚠️ Render's free plan has ephemeral storage — the SQLite DB
+      # resets on each deploy/restart. For a permanent demo, upgrade
+      # to Starter ($7/mo) or use a remote SQLite like Turso/LiteFS.
+      # For a tech expo, the free tier is perfectly fine — just
+      # re-create demo accounts after each deploy.

@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- GitHub Pages / static hosts: SPA fallback so deep links resolve to the app shell -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="refresh" content="0; url=./" />
+    <title>RythuMitra</title>
+  </head>
+  <body>
+    <script>
+      var p = window.location.pathname.split('/').filter(Boolean)
+      window.location.replace('./#/' + (p[p.length - 1] && p[p.length - 1] !== 'index.html' ? p[p.length - 1] : ''))
+    </script>
+  </body>
+</html>
